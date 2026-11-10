@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CAR EMPIRE</title>
+<style>
+:root{--bg:#0b1020;--panel:#151e33;--panel2:#202d49;--gold:#ffd34e;--muted:#aab5ca;--line:#34415e}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#1c3155,#090d18 60%);color:#f5f7fb;font:16px system-ui,Arial}
+header{padding:24px 16px 18px;text-align:center;background:linear-gradient(120deg,#241b43,#123c55);border-bottom:1px solid #52617d}
+h1{margin:0;font-size:clamp(26px,6vw,42px);letter-spacing:2px}header p{margin:7px 0;color:#d8def0}
+.wrap{max-width:960px;margin:auto;padding:16px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.stat,.panel,.card{background:linear-gradient(145deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:14px}
+.stat b{display:block;font-size:22px;color:var(--gold)}.muted,small{color:var(--muted)}
+.progress{height:9px;background:#080d18;border-radius:20px;overflow:hidden;margin:8px 0}.progress span{display:block;height:100%;background:#35d399}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:16px 0}
+button{border:0;border-radius:11px;padding:11px 13px;background:#34496e;color:white;font-weight:700;cursor:pointer}
+button:hover{filter:brightness(1.15)}button:disabled{opacity:.4;cursor:not-allowed}.active{background:#7c4dce}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.card{display:flex;flex-direction:column;gap:10px}.art{height:120px;border-radius:12px;display:grid;place-items:center;font-size:64px;background:linear-gradient(135deg,#263c65,#111a2d)}
+.price{font-size:23px;color:var(--gold);font-weight:800}.tag{font-size:12px;padding:4px 8px;border-radius:20px;background:#34415e;display:inline-block;width:max-content}
+.Common{color:#cbd5e1}.Selten{color:#60a5fa}.Episch{color:#c084fc}.Legendär{color:#facc15}.Mythisch{color:#fb7185}
+.hidden{display:none}.result{text-align:center;padding:18px;border:2px solid var(--gold);border-radius:16px;background:#302743;margin-top:14px}.result .car{font-size:72px}.result.loss{border-color:#fb7185;background:#3a1f2b}.plus{color:#35d399}.minus{color:#fb7185}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;background:#111a2d;border-radius:12px;margin:8px 0}
+input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0c1425;color:white}
+#moneyBar{position:sticky;top:0;z-index:50;display:flex;justify-content:center;padding:8px;background:rgba(9,13,24,.85);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.wallet{position:relative;display:flex;align-items:center;gap:10px;padding:8px 18px;border-radius:30px;background:linear-gradient(145deg,#3a2f12,#1d1709);border:2px solid var(--gold);box-shadow:0 0 14px rgba(255,211,78,.25)}
+.wallet small{color:#e9d9a6;text-transform:uppercase;letter-spacing:1px;font-size:11px}.wallet b{font-size:22px;color:var(--gold);font-variant-numeric:tabular-nums}
+.wallet.bump{animation:bump .4s}@keyframes bump{50%{transform:scale(1.08)}}
+.delta{position:absolute;right:-6px;top:-4px;font-weight:800;font-size:15px;pointer-events:none;animation:floatUp 1.2s forwards}.delta.plus{color:#35d399}.delta.minus{color:#fb7185}
+@keyframes floatUp{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-26px)}}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
+@media(max-width:560px){nav{grid-template-columns:repeat(3,1fr)}.stats{grid-template-columns:1fr 1fr}.stats .stat:last-child{grid-column:span 2}}
+</style></head>
+<body>
+<header><h1>🏁 CAR EMPIRE</h1><p>Sammeln · Ziehen · Verkaufen</p></header>
+<div id="moneyBar"><div class="wallet" id="wallet" title="Dein Guthaben"><span style="font-size:24px">💰</span><div><small>Guthaben</small><br><b id="walletMoney">500 🪙</b></div></div></div>
+<main class="wrap">
+<section class="panel">
+ <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b style="color:var(--gold)" id="playerName">👤 Spieler</b><span class="tag">SPIELERPROFIL</span></div>
+ <h2 id="levelTitle">LEVEL 1</h2><div class="progress"><span id="xpBar" style="width:0%"></span></div><small id="xpText">0/100 XP bis Level 2</small>
+ <div class="stats"><div class="stat"><b id="money">500 🪙</b><small>Guthaben</small></div><div class="stat"><b id="carCount">1 🚘</b><small>Autos</small></div><div class="stat"><b id="crateCount">0 🎁</b><small>Kisten geöffnet</small></div></div>
+</section>
+<nav>
+<button class="active" data-tab="start">🏠 Start</button><button data-tab="shop">🎁 Shop</button><button data-tab="garage">🚗 Garage</button><button data-tab="friends">👥 Freunde</button><button data-tab="profile">👤 Profil</button>
+</nav>
+<section id="start" class="panel">
+<h2 id="welcome">Willkommen!</h2><div class="art">🏎️ 🚙 🏁</div>
+<p class="muted">Öffne Kisten, sammle Autos, verkaufe Duplikate und steige im Level auf. Dein VW Golf GTI wartet bereits in deiner Garage!</p>
+<button onclick="showTab('shop')">Zum Kisten-Shop →</button>
+<h3>Kisten-Fortschritt</h3><div id="unlockList"></div>
+</section>
+<section id="shop" class="hidden">
+<h2>🎁 Kisten-Shop</h2><div class="grid" id="crateList"></div><div id="drawResult"></div>
+</section>
+<section id="garage" class="hidden"><h2>🚗 Deine Garage</h2><div id="garageList"></div></section>
+<section id="friends" class="hidden panel">
+<h2>👥 Freunde</h2><p class="muted">Freunde lokal zu deiner Liste hinzufügen.</p><form id="friendForm" style="display:flex;gap:8px"><input id="friendInput" placeholder="Spielername" maxlength="24" required><button>Hinzufügen</button></form><div id="friendList"></div><small>Info: Für echte Einladungen zwischen verschiedenen Spielern ist später ein Online-Server nötig.</small>
+</section>
+<section id="profile" class="hidden panel"><h2>👤 Spielerprofil</h2><h3 style="color:var(--gold)" id="profileName">Spieler</h3><form id="nameForm" style="display:flex;gap:8px"><input id="nameInput" placeholder="Dein Spielername" maxlength="20" required><button>Speichern</button></form><div id="statsArea"></div><h3>🎁 Tagesbonus</h3><div id="bonusArea"></div></section>
+<footer>Dein Spielstand wird in diesem Browser gespeichert. Beim Löschen der Browserdaten kann er verloren gehen.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const pools={
+starter:{cost:1,level:1,xp:2,name:"Start-Kiste",items:[["Bobbycar","🛻","Gewöhnlich",50.5,2],["Tretroller","🛴","Gewöhnlich",40,3],["Trabant","🚗","Selten",9,5],["Fiat Panda","🚗","Episch",0.5,50]]},
+basic:{cost:500,level:1,name:"Basic-Kiste",items:[["Fiat Panda","🚗","Gewöhnlich",30,550],["VW Golf GTI","🚗","Gewöhnlich",28,600],["BMW M3","🏎️","Selten",20,700],["Audi RS6","🚙","Selten",12,800],["Porsche 911","🏎️","Episch",7,1200],["Lamborghini Huracán","🏎️","Legendär",2.5,3000],["Bugatti Chiron","🚀","Mythisch",0.5,15000]]},
+premium:{cost:2000,level:3,name:"Premium-Kiste",items:[["VW Golf GTI","🚗","Gewöhnlich",20,2200],["BMW M3","🏎️","Selten",25,2400],["Audi RS6","🚙","Selten",20,2600],["Porsche 911","🏎️","Episch",20,3000],["Lamborghini Huracán","🏎️","Legendär",10,4500],["Bugatti Chiron","🚀","Mythisch",5,15000]]},
+legendary:{cost:6000,level:5,name:"Legendäre Kiste",items:[["Porsche 911","🏎️","Episch",30,6500],["Porsche 911 GT3","🏎️","Episch",25,7000],["Lamborghini Aventador","🏎️","Legendär",20,8000],["Ferrari SF90","🏎️","Legendär",15,9000],["Bugatti Chiron","🚀","Mythisch",8,15000],["Koenigsegg Jesko","🏎️","Mythisch",2,30000]]}
+};
+let state=JSON.parse(localStorage.getItem("carEmpireSave")||"null")||{money:1000,xp:0,level:1,cars:[{id:1,name:"VW Golf GTI",emoji:"🚗",rarity:"Gewöhnlich",price:150}],opened:0,friends:[],lastBonus:0,nextId:2};
+state.name=state.name||"Spieler";state.spent=state.spent||0;state.won=state.won||0;
+function save(){localStorage.setItem("carEmpireSave",JSON.stringify(state));render()}
+function showTab(tab){document.querySelectorAll("main>section").forEach(s=>s.classList.add("hidden"));$(tab).classList.remove("hidden");document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));render()}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
+function addXP(n){state.xp+=n;while(state.xp>=100){state.xp-=100;state.level++}}
+function pull(key){let box=pools[key];if(state.level<box.level||state.money<box.cost)return;state.money-=box.cost;let roll=Math.random()*100,total=0,item=box.items[box.items.length-1];for(let x of box.items){total+=x[3];if(roll<total){item=x;break}}let car={id:state.nextId++,name:item[0],emoji:item[1],rarity:item[2],price:item[4]};state.cars.push(car);state.opened++;state.spent+=box.cost;state.won+=car.price;addXP(box.xp??25);save();let diff=car.price-box.cost,loss=diff<0;$("drawResult").innerHTML=`<div class="result${loss?" loss":""}"><div>${loss?"📉 LEIDER VERLUST!":"🎉 GEWINN!"}</div><div class="car">${car.emoji}</div><h2>${car.name}</h2><span class="tag ${car.rarity}">${car.rarity}</span><p>Verkaufswert: ${car.price.toLocaleString("de-DE")} 🪙 · Kistenpreis: ${box.cost.toLocaleString("de-DE")} 🪙</p><h3 class="${loss?"minus":"plus"}">${loss?"−":"+"}${Math.abs(diff).toLocaleString("de-DE")} 🪙 ${loss?"Verlust":"Gewinn"}</h3></div>`}
+function sell(id){let c=state.cars.find(c=>c.id===id);if(!c)return;state.money+=c.price;state.cars=state.cars.filter(c=>c.id!==id);save()}
+function bonus(){let left=86400000-(Date.now()-state.lastBonus);if(left>0)return;state.money+=500;state.lastBonus=Date.now();save()}
+function fmt(ms){let h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/60000),s=Math.floor(ms%60000/1000);return [h,m,s].map(x=>String(x).padStart(2,"0")).join(":")}
+let lastMoney=null;
+function renderWallet(){let w=$("wallet");$("walletMoney").textContent=state.money.toLocaleString("de-DE")+" 🪙";if(lastMoney!==null&&lastMoney!==state.money){let d=state.money-lastMoney,el=document.createElement("span");el.className="delta "+(d>0?"plus":"minus");el.textContent=(d>0?"+":"−")+Math.abs(d).toLocaleString("de-DE");w.appendChild(el);setTimeout(()=>el.remove(),1200);w.classList.remove("bump");void w.offsetWidth;w.classList.add("bump")}lastMoney=state.money}
+function render(){
+renderWallet();
+let nm=escapeHTML(state.name);$("playerName").innerHTML="👤 "+nm;$("profileName").innerHTML=nm;$("welcome").innerHTML="Willkommen, "+nm+"!";
+let bal=state.won-state.spent;$("statsArea").innerHTML=`<h3>📊 Kisten-Bilanz</h3><div class="row"><span>Ausgegeben</span><b>${state.spent.toLocaleString("de-DE")} 🪙</b></div><div class="row"><span>Wert gezogener Autos</span><b>${state.won.toLocaleString("de-DE")} 🪙</b></div><div class="row"><span>Gewinn / Verlust</span><b class="${bal<0?"minus":"plus"}">${bal<0?"−":"+"}${Math.abs(bal).toLocaleString("de-DE")} 🪙</b></div>`;
+$("money").textContent=state.money.toLocaleString("de-DE")+" 🪙";$("carCount").textContent=state.cars.length+" 🚘";$("crateCount").textContent=state.opened+" 🎁";$("levelTitle").textContent="LEVEL "+state.level;$("xpBar").style.width=state.xp+"%";$("xpText").textContent=`${state.xp}/100 XP bis Level ${state.level+1}`;
+$("unlockList").innerHTML=Object.values(pools).map(b=>`<div class="row"><span>${b.name} · Level ${b.level}</span><b>${state.level>=b.level?"✅ FREI":"🔒 GESPERRT"}</b></div>`).join("");
+$("crateList").innerHTML=Object.entries(pools).map(([key,b])=>`<article class="card"><div class="art">${key==="starter"?"📦":key==="basic"?"🎁":key==="premium"?"💎":"👑"}</div><h3>${b.name}</h3><span class="tag">${state.level>=b.level?"Freigeschaltet":"🔒 Ab Level "+b.level}</span><div class="price">${b.cost.toLocaleString("de-DE")} 🪙</div><button ${state.level<b.level||state.money<b.cost?"disabled":""} onclick="pull('${key}')">Kiste öffnen</button></article>`).join("");
+$("garageList").innerHTML=state.cars.length?state.cars.map(c=>`<div class="row"><span style="font-size:30px">${c.emoji}</span><div style="flex:1"><b>${c.name}</b><br><small class="${c.rarity}">${c.rarity} · ${c.price.toLocaleString("de-DE")} 🪙</small></div><button onclick="sell(${c.id})">Verkaufen</button></div>`).join(""):"<p class='muted'>Garage leer.</p>";
+$("friendList").innerHTML=state.friends.map((f,i)=>`<div class="row">👤 ${escapeHTML(f)} <button onclick="removeFriend(${i})">Entfernen</button></div>`).join("")||"<p class='muted'>Noch keine Freunde.</p>";
+let left=86400000-(Date.now()-state.lastBonus);$("bonusArea").innerHTML=left<=0?'<p>🎁 Dein Bonus von 500 Münzen ist bereit!</p><button onclick="bonus()">Bonus abholen</button>':`<p>Bonus bereits abgeholt.</p><h2 id="timer">${fmt(left)}</h2><small>Bis zum nächsten Bonus</small>`;
+}
+function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function removeFriend(i){state.friends.splice(i,1);save()}
+$("friendForm").addEventListener("submit",e=>{e.preventDefault();let n=$("friendInput").value.trim();if(n&&!state.friends.some(f=>f.toLowerCase()===n.toLowerCase()))state.friends.push(n);$("friendInput").value="";save()});
+$("nameForm").addEventListener("submit",e=>{e.preventDefault();let n=$("nameInput").value.trim();if(n){state.name=n;$("nameInput").value="";save()}});
+render();setInterval(()=>{let t=$("timer");if(t){let left=Math.max(0,86400000-(Date.now()-state.lastBonus));t.textContent=fmt(left);if(left===0)render()}},1000);
+</script></body></html>
