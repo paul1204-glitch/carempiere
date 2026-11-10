@@ -96,50 +96,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
 <p class="muted">Hinweis: Die Rangliste zeigt nur serverseitig eingetragene Kontostände. Die automatische, manipulationssichere Münz-Synchronisierung wird als nächster Schritt eingerichtet.</p>
 </section>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const SUPABASE_URL="https://fluwwkxtwchalcwmmxcx.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY="sb_publishable_TgA9P9cCES7APa5KISeoFQ_Cqhd4Dhe";
-const onlineDb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-let onlineUser=null;
-function onlineMsg(id,msg){const e=$(id);if(e)e.textContent=msg}
-async function onlineRefresh(){
- const {data:{session}}=await onlineDb.auth.getSession();onlineUser=session?.user||null;
- $("onlineAuth").classList.toggle("hidden",!!onlineUser);$("onlineAccount").classList.toggle("hidden",!onlineUser);
- if(!onlineUser){$("onlineLeaderboard").innerHTML="";return}
- const {data:profile}=await onlineDb.from("profiles").select("username,display_name").eq("id",onlineUser.id).maybeSingle();
- $("onlineAccountName").textContent=(profile?.display_name||profile?.username||onlineUser.email);
- await onlineLoadFriends();await onlineLoadLeaderboard();
-}
-async function onlineCloudSave(){
- if(!onlineUser)throw new Error("Bitte zuerst anmelden.");
- const {error}=await onlineDb.from("game_saves").upsert({user_id:onlineUser.id,save_data:state,updated_at:new Date().toISOString()},{onConflict:"user_id"});
- if(error)throw error;onlineMsg("onlineSaveMsg","Spielstand wurde in der Cloud gesichert.");
-}
-async function onlineCloudLoad(){
- if(!onlineUser)throw new Error("Bitte zuerst anmelden.");
- const {data,error}=await onlineDb.from("game_saves").select("save_data").eq("user_id",onlineUser.id).maybeSingle();
- if(error)throw error;if(!data){onlineMsg("onlineSaveMsg","Noch kein Cloud-Spielstand vorhanden.");return}
- state={...state,...data.save_data};localStorage.setItem("carEmpireSave",JSON.stringify(state));render();onlineMsg("onlineSaveMsg","Cloud-Spielstand geladen.");
-}
-async function onlineLoadFriends(){
- const {data,error}=await onlineDb.from("friendships").select("id,requester_id,addressee_id,status,requester:profiles!friendships_requester_id_fkey(username,display_name),addressee:profiles!friendships_addressee_id_fkey(username,display_name)").or("requester_id.eq."+onlineUser.id+",addressee_id.eq."+onlineUser.id).order("created_at",{ascending:false});
- const box=$("onlineFriendList");if(error){box.textContent="Freunde konnten nicht geladen werden: "+error.message;return}
- box.innerHTML=(data||[]).map(x=>{const incoming=x.addressee_id===onlineUser.id;const p=incoming?x.requester:x.addressee;const label=p?.display_name||p?.username||"Spieler";return '<div class="row"><span>'+escapeHTML(label)+' · '+(x.status==="pending"?(incoming?"Anfrage erhalten":"Anfrage gesendet"):x.status==="accepted"?"Freund":"Abgelehnt")+'</span>'+(incoming&&x.status==="pending"?'<button onclick="onlineRespondFriend(\''+x.id+'\',\'accepted\')">Annehmen</button>':"")+'</div>'}).join("")||"<p class='muted'>Noch keine Online-Freunde.</p>";
-}
-async function onlineRespondFriend(id,status){const {error}=await onlineDb.from("friendships").update({status}).eq("id",id);if(error){onlineMsg("onlineSaveMsg",error.message);return}await onlineLoadFriends()}
-async function onlineAddFriend(e){e.preventDefault();const username=$("onlineFriendName").value.trim().toLowerCase();const {data:p,error:pe}=await onlineDb.from("profiles").select("id,username").ilike("username",username).maybeSingle();if(pe||!p){onlineMsg("onlineSaveMsg","Spielername nicht gefunden.");return}if(p.id===onlineUser.id){onlineMsg("onlineSaveMsg","Du kannst dich nicht selbst einladen.");return}const {error}=await onlineDb.from("friendships").insert({requester_id:onlineUser.id,addressee_id:p.id,status:"pending"});onlineMsg("onlineSaveMsg",error?error.message:"Freundschaftsanfrage gesendet.");$("onlineFriendName").value="";await onlineLoadFriends()}
-async function onlineLoadLeaderboard(){const box=$("onlineLeaderboard");box.textContent="Lade Rangliste …";const {data,error}=await onlineDb.from("global_money_leaderboard").select("rank,username,display_name,money").order("rank",{ascending:true}).limit(100);if(error){box.textContent="Rangliste noch nicht verfügbar: "+error.message;return}box.innerHTML=(data||[]).map(x=>'<div class="row"><b>#'+x.rank+'</b><span style="flex:1">'+escapeHTML(x.display_name||x.username)+'</span><b>'+Number(x.money).toLocaleString("de-DE")+' 🪙</b></div>').join("")||"<p class='muted'>Noch keine Einträge. Münzstände werden im nächsten Schritt serverseitig synchronisiert.</p>"}
-$("onlineAuthForm").addEventListener("submit",async e=>{e.preventDefault();const {error}=await onlineDb.auth.signInWithPassword({email:$("onlineEmail").value.trim(),password:$("onlinePassword").value});onlineMsg("onlineAuthMsg",error?error.message:"Angemeldet.");if(!error){await onlineRefresh();}});
-$("onlineSignup").addEventListener("click",async()=>{const email=$("onlineEmail").value.trim(),password=$("onlinePassword").value,display_name=$("onlineName").value.trim()||"Spieler";if(!email||password.length<6){onlineMsg("onlineAuthMsg","Bitte E-Mail und Passwort mit mindestens 6 Zeichen eingeben.");return}const {error}=await onlineDb.auth.signUp({email,password,options:{data:{display_name}}});onlineMsg("onlineAuthMsg",error?error.message:"Registrierung gestartet. Prüfe ggf. dein E-Mail-Postfach zur Bestätigung.")});
-$("onlineSave").addEventListener("click",()=>onlineCloudSave().catch(e=>onlineMsg("onlineSaveMsg",e.message)));
-$("onlineLoad").addEventListener("click",()=>onlineCloudLoad().catch(e=>onlineMsg("onlineSaveMsg",e.message)));
-$("onlineLogout").addEventListener("click",async()=>{await onlineDb.auth.signOut();await onlineRefresh()});
-$("onlineFriendForm").addEventListener("submit",onlineAddFriend);
-$("onlineLeaderboardRefresh").addEventListener("click",onlineLoadLeaderboard);
-onlineDb.auth.onAuthStateChange(()=>setTimeout(()=>onlineRefresh(),0));
-onlineRefresh().catch(e=>onlineMsg("onlineAuthMsg",e.message));
-</script>
 const $=id=>document.getElementById(id);
 const MAX_CARS=25;
 const pools={
@@ -188,5 +145,50 @@ function removeFriend(i){state.friends.splice(i,1);save()}
 $("friendForm").addEventListener("submit",e=>{e.preventDefault();let n=$("friendInput").value.trim();if(n&&!state.friends.some(f=>f.toLowerCase()===n.toLowerCase()))state.friends.push(n);$("friendInput").value="";save()});
 $("nameForm").addEventListener("submit",e=>{e.preventDefault();let n=$("nameInput").value.trim();if(n){state.name=n;$("nameInput").value="";save()}});
 render();setInterval(()=>{let t=$("timer");if(t){let left=Math.max(0,86400000-(Date.now()-state.lastBonus));t.textContent=fmt(left);if(left===0)render()}},1000);
-</script></body></html><script async src="/.netlify/scripts/ar" data-netlify-deploy-id="6af34678d86f54332bf6c043" data-netlify-site-id="74549055-d5d0-4c8d-ac94-11d79ce211dc" data-agent-runner-id="6af3464c61fe34ae57697fe5"></script>
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://fluwwkxtwchalcwmmxcx.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_TgA9P9cCES7APa5KISeoFQ_Cqhd4Dhe";
+const onlineDb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+let onlineUser=null;
+function onlineMsg(id,msg){const e=$(id);if(e)e.textContent=msg}
+async function onlineRefresh(){
+ const {data:{session}}=await onlineDb.auth.getSession();onlineUser=session?.user||null;
+ $("onlineAuth").classList.toggle("hidden",!!onlineUser);$("onlineAccount").classList.toggle("hidden",!onlineUser);
+ if(!onlineUser){$("onlineLeaderboard").innerHTML="";return}
+ const {data:profile}=await onlineDb.from("profiles").select("username,display_name").eq("id",onlineUser.id).maybeSingle();
+ $("onlineAccountName").textContent=(profile?.display_name||profile?.username||onlineUser.email);
+ await onlineLoadFriends();await onlineLoadLeaderboard();
+}
+async function onlineCloudSave(){
+ if(!onlineUser)throw new Error("Bitte zuerst anmelden.");
+ const {error}=await onlineDb.from("game_saves").upsert({user_id:onlineUser.id,save_data:state,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+ if(error)throw error;onlineMsg("onlineSaveMsg","Spielstand wurde in der Cloud gesichert.");
+}
+async function onlineCloudLoad(){
+ if(!onlineUser)throw new Error("Bitte zuerst anmelden.");
+ const {data,error}=await onlineDb.from("game_saves").select("save_data").eq("user_id",onlineUser.id).maybeSingle();
+ if(error)throw error;if(!data){onlineMsg("onlineSaveMsg","Noch kein Cloud-Spielstand vorhanden.");return}
+ state={...state,...data.save_data};localStorage.setItem("carEmpireSave",JSON.stringify(state));render();onlineMsg("onlineSaveMsg","Cloud-Spielstand geladen.");
+}
+async function onlineLoadFriends(){
+ const {data,error}=await onlineDb.from("friendships").select("id,requester_id,addressee_id,status,requester:profiles!friendships_requester_id_fkey(username,display_name),addressee:profiles!friendships_addressee_id_fkey(username,display_name)").or("requester_id.eq."+onlineUser.id+",addressee_id.eq."+onlineUser.id).order("created_at",{ascending:false});
+ const box=$("onlineFriendList");if(error){box.textContent="Freunde konnten nicht geladen werden: "+error.message;return}
+ box.innerHTML=(data||[]).map(x=>{const incoming=x.addressee_id===onlineUser.id;const p=incoming?x.requester:x.addressee;const label=p?.display_name||p?.username||"Spieler";return '<div class="row"><span>'+escapeHTML(label)+' · '+(x.status==="pending"?(incoming?"Anfrage erhalten":"Anfrage gesendet"):x.status==="accepted"?"Freund":"Abgelehnt")+'</span>'+(incoming&&x.status==="pending"?'<button onclick="onlineRespondFriend(\''+x.id+'\',\'accepted\')">Annehmen</button>':"")+'</div>'}).join("")||"<p class='muted'>Noch keine Online-Freunde.</p>";
+}
+async function onlineRespondFriend(id,status){const {error}=await onlineDb.from("friendships").update({status}).eq("id",id);if(error){onlineMsg("onlineSaveMsg",error.message);return}await onlineLoadFriends()}
+async function onlineAddFriend(e){e.preventDefault();const username=$("onlineFriendName").value.trim().toLowerCase();const {data:p,error:pe}=await onlineDb.from("profiles").select("id,username").ilike("username",username).maybeSingle();if(pe||!p){onlineMsg("onlineSaveMsg","Spielername nicht gefunden.");return}if(p.id===onlineUser.id){onlineMsg("onlineSaveMsg","Du kannst dich nicht selbst einladen.");return}const {error}=await onlineDb.from("friendships").insert({requester_id:onlineUser.id,addressee_id:p.id,status:"pending"});onlineMsg("onlineSaveMsg",error?error.message:"Freundschaftsanfrage gesendet.");$("onlineFriendName").value="";await onlineLoadFriends()}
+async function onlineLoadLeaderboard(){const box=$("onlineLeaderboard");box.textContent="Lade Rangliste …";const {data,error}=await onlineDb.from("global_money_leaderboard").select("rank,username,display_name,money").order("rank",{ascending:true}).limit(100);if(error){box.textContent="Rangliste noch nicht verfügbar: "+error.message;return}box.innerHTML=(data||[]).map(x=>'<div class="row"><b>#'+x.rank+'</b><span style="flex:1">'+escapeHTML(x.display_name||x.username)+'</span><b>'+Number(x.money).toLocaleString("de-DE")+' 🪙</b></div>').join("")||"<p class='muted'>Noch keine Einträge. Münzstände werden im nächsten Schritt serverseitig synchronisiert.</p>"}
+$("onlineAuthForm").addEventListener("submit",async e=>{e.preventDefault();const {error}=await onlineDb.auth.signInWithPassword({email:$("onlineEmail").value.trim(),password:$("onlinePassword").value});onlineMsg("onlineAuthMsg",error?error.message:"Angemeldet.");if(!error){await onlineRefresh();}});
+$("onlineSignup").addEventListener("click",async()=>{const email=$("onlineEmail").value.trim(),password=$("onlinePassword").value,display_name=$("onlineName").value.trim()||"Spieler";if(!email||password.length<6){onlineMsg("onlineAuthMsg","Bitte E-Mail und Passwort mit mindestens 6 Zeichen eingeben.");return}const {error}=await onlineDb.auth.signUp({email,password,options:{data:{display_name}}});onlineMsg("onlineAuthMsg",error?error.message:"Registrierung gestartet. Prüfe ggf. dein E-Mail-Postfach zur Bestätigung.")});
+$("onlineSave").addEventListener("click",()=>onlineCloudSave().catch(e=>onlineMsg("onlineSaveMsg",e.message)));
+$("onlineLoad").addEventListener("click",()=>onlineCloudLoad().catch(e=>onlineMsg("onlineSaveMsg",e.message)));
+$("onlineLogout").addEventListener("click",async()=>{await onlineDb.auth.signOut();await onlineRefresh()});
+$("onlineFriendForm").addEventListener("submit",onlineAddFriend);
+$("onlineLeaderboardRefresh").addEventListener("click",onlineLoadLeaderboard);
+onlineDb.auth.onAuthStateChange(()=>setTimeout(()=>onlineRefresh(),0));
+onlineRefresh().catch(e=>onlineMsg("onlineAuthMsg",e.message));
+</script>
+</body></html><script async src="/.netlify/scripts/ar" data-netlify-deploy-id="6af34678d86f54332bf6c043" data-netlify-site-id="74549055-d5d0-4c8d-ac94-11d79ce211dc" data-agent-runner-id="6af3464c61fe34ae57697fe5"></script>
 <script async src="/.netlify/scripts/hud?variant=public" data-nf-variant="public" data-netlify-site-id="74549055-d5d0-4c8d-ac94-11d79ce211dc" data-app-host="app.netlify.com" data-account-tier="free"></script>
