@@ -130,3 +130,7 @@ revoke all on public.global_money_leaderboard from anon;
 drop policy if exists "Signed-in users can read money leaderboard" on public.leaderboard_money;
 create policy "Signed-in users can read money leaderboard" on public.leaderboard_money
   for select to authenticated using (true);
+
+-- Required because the leaderboard view uses security_invoker.
+-- RLS limits this SELECT to signed-in users; no client write access is granted.
+grant select on public.leaderboard_money to authenticated;
