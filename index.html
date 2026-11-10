@@ -41,6 +41,29 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
  <div class="stats"><div class="stat"><b id="money">500 🪙</b><small>Guthaben</small></div><div class="stat"><b id="carCount">1 🚘</b><small>Autos</small></div><div class="stat"><b id="crateCount">0 🎁</b><small>Kisten geöffnet</small></div></div>
 </section>
 <nav>
+<button class="active" data-tab="start">🏠 Start</button><button data-tab="shop">🎁 Shop</button><button data-tab="garage">🚗 Garage</button><button data-tab="friends">👥 Freunde</button><button data-tab="profile">👤 Profil</button><button data-tab="online">🌐 Online</button>
+</nav>
+<section id="online" class="hidden panel">
+<h2>🌐 CAR EMPIRE Online</h2>
+<p class="muted">Melde dich an, um deinen Spielstand in der Cloud zu sichern und die globale Münz-Rangliste anzusehen.</p>
+<div id="authPanel">
+<form id="authForm" style="display:grid;gap:9px;max-width:440px">
+<input id="authEmail" type="email" placeholder="E-Mail" autocomplete="email" required>
+<input id="authPassword" type="password" placeholder="Passwort (mind. 6 Zeichen)" autocomplete="current-password" minlength="6" required>
+<input id="authDisplayName" type="text" placeholder="Spielername (bei Registrierung)" maxlength="20">
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="submit">Anmelden</button><button type="button" id="signupButton">Konto erstellen</button></div>
+</form>
+<p id="authMessage" class="muted" role="status"></p>
+</div>
+<div id="accountPanel" class="hidden">
+<div class="row"><span>Angemeldet als</span><b id="accountEmail"></b></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="cloudSaveButton">☁️ Spielstand hochladen</button><button id="cloudLoadButton">⬇️ Cloud-Spielstand laden</button><button id="logoutButton">Abmelden</button></div>
+<p id="cloudMessage" class="muted" role="status"></p>
+</div>
+<h3>🏆 Globale Münz-Rangliste</h3>
+<button id="refreshLeaderboard">Rangliste aktualisieren</button>
+<div id="leaderboardList"><p class="muted">Bitte anmelden, um die Rangliste zu sehen.</p></div>
+</section>
 <button class="active" data-tab="start">🏠 Start</button><button data-tab="shop">🎁 Shop</button><button data-tab="garage">🚗 Garage</button><button data-tab="friends">👥 Freunde</button><button data-tab="profile">👤 Profil</button>
 </nav>
 <section id="start" class="panel">
@@ -59,7 +82,12 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
 <section id="profile" class="hidden panel"><h2>👤 Spielerprofil</h2><h3 style="color:var(--gold)" id="profileName">Spieler</h3><form id="nameForm" style="display:flex;gap:8px"><input id="nameInput" placeholder="Dein Spielername" maxlength="20" required><button>Speichern</button></form><div id="statsArea"></div><h3>🎁 Tagesbonus</h3><div id="bonusArea"></div></section>
 <footer>Dein Spielstand wird in diesem Browser gespeichert. Beim Löschen der Browserdaten kann er verloren gehen.</footer>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const SUPABASE_URL = "https://fluwwkxtwchalcwmmxcx.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "PASTE_YOUR_SUPABASE_PUBLISHABLE_KEY_HERE";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+let onlineUser = null;
 const $=id=>document.getElementById(id);
 const pools={
 starter:{cost:1,level:1,xp:2,name:"Start-Kiste",items:[["Bobbycar","🛻","Gewöhnlich",50.5,2],["Tretroller","🛴","Gewöhnlich",40,3],["Trabant","🚗","Selten",9,5],["Fiat Panda","🚗","Episch",0.5,50]]},
@@ -69,7 +97,7 @@ legendary:{cost:6000,level:5,name:"Legendäre Kiste",items:[["Porsche 911","🏎
 };
 let state=JSON.parse(localStorage.getItem("carEmpireSave")||"null")||{money:1000,xp:0,level:1,cars:[{id:1,name:"VW Golf GTI",emoji:"🚗",rarity:"Gewöhnlich",price:150}],opened:0,friends:[],lastBonus:0,nextId:2};
 state.name=state.name||"Spieler";state.spent=state.spent||0;state.won=state.won||0;
-function save(){localStorage.setItem("carEmpireSave",JSON.stringify(state));render()}
+function save(){localStorage.setItem("carEmpireSave",JSON.stringify(state));render();if(onlineUser)syncCloudSave().catch(e=>setCloudMessage("Cloud-Speichern fehlgeschlagen: "+e.message))}
 function showTab(tab){document.querySelectorAll("main>section").forEach(s=>s.classList.add("hidden"));$(tab).classList.remove("hidden");document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));render()}
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
 function addXP(n){state.xp+=n;while(state.xp>=100){state.xp-=100;state.level++}}
@@ -94,5 +122,52 @@ function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;","
 function removeFriend(i){state.friends.splice(i,1);save()}
 $("friendForm").addEventListener("submit",e=>{e.preventDefault();let n=$("friendInput").value.trim();if(n&&!state.friends.some(f=>f.toLowerCase()===n.toLowerCase()))state.friends.push(n);$("friendInput").value="";save()});
 $("nameForm").addEventListener("submit",e=>{e.preventDefault();let n=$("nameInput").value.trim();if(n){state.name=n;$("nameInput").value="";save()}});
+
+function setCloudMessage(msg){const el=$("cloudMessage")||$("authMessage");if(el)el.textContent=msg}
+function setAuthMessage(msg){$("authMessage").textContent=msg}
+async function syncCloudSave(){
+ if(!onlineUser)return;
+ const {error}=await supabaseClient.from("game_saves").upsert({user_id:onlineUser.id,save_data:state,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+ if(error)throw error;
+ setCloudMessage("Spielstand wurde in der Cloud gesichert.");
+}
+async function loadCloudSave(){
+ if(!onlineUser)return;
+ const {data,error}=await supabaseClient.from("game_saves").select("save_data").eq("user_id",onlineUser.id).maybeSingle();
+ if(error)throw error;
+ if(data&&data.save_data){state={...state,...data.save_data};localStorage.setItem("carEmpireSave",JSON.stringify(state));render();setCloudMessage("Cloud-Spielstand geladen.");}
+ else setCloudMessage("Noch kein Cloud-Spielstand vorhanden. Lade deinen aktuellen Spielstand hoch.");
+}
+async function refreshLeaderboard(){
+ const box=$("leaderboardList");box.innerHTML="<p class='muted'>Lade Rangliste …</p>";
+ if(!onlineUser){box.innerHTML="<p class='muted'>Bitte zuerst anmelden.</p>";return;}
+ const {data,error}=await supabaseClient.from("global_money_leaderboard").select("rank,username,display_name,money").order("rank",{ascending:true}).limit(100);
+ if(error){box.innerHTML="<p class='muted'>Rangliste noch nicht verfügbar: "+escapeHTML(error.message)+"</p>";return;}
+ if(!data||!data.length){box.innerHTML="<p class='muted'>Noch keine Ranglisteneinträge vorhanden.</p>";return;}
+ box.innerHTML=data.map(row=>'<div class="row"><b>#'+row.rank+'</b><span style="flex:1">'+escapeHTML(row.display_name||row.username)+'</span><strong>'+Number(row.money).toLocaleString("de-DE")+' 🪙</strong></div>').join("");
+}
+async function updateOnlineUI(){
+ const {data}=await supabaseClient.auth.getSession();onlineUser=data.session?.user||null;
+ $("authPanel").classList.toggle("hidden",!!onlineUser);$("accountPanel").classList.toggle("hidden",!onlineUser);
+ if(onlineUser){$("accountEmail").textContent=onlineUser.email||"Angemeldet";await refreshLeaderboard();}
+ else $("leaderboardList").innerHTML="<p class='muted'>Bitte anmelden, um die Rangliste zu sehen.</p>";
+}
+$("authForm").addEventListener("submit",async e=>{
+ e.preventDefault();const {error}=await supabaseClient.auth.signInWithPassword({email:$("authEmail").value.trim(),password:$("authPassword").value});
+ setAuthMessage(error?error.message:"Anmeldung erfolgreich.");if(!error){await updateOnlineUI();await loadCloudSave().catch(err=>setCloudMessage(err.message));}
+});
+$("signupButton").addEventListener("click",async()=>{
+ const email=$("authEmail").value.trim(),password=$("authPassword").value,display_name=$("authDisplayName").value.trim()||"Spieler";
+ if(!email||password.length<6){setAuthMessage("Bitte E-Mail und ein Passwort mit mindestens 6 Zeichen eingeben.");return;}
+ const {error}=await supabaseClient.auth.signUp({email,password,options:{data:{display_name}}});
+ setAuthMessage(error?error.message:"Registrierung gesendet. Falls E-Mail-Bestätigung aktiv ist, bestätige zuerst deine E-Mail.");
+});
+$("cloudSaveButton").addEventListener("click",()=>syncCloudSave().catch(e=>setCloudMessage(e.message)));
+$("cloudLoadButton").addEventListener("click",()=>loadCloudSave().catch(e=>setCloudMessage(e.message)));
+$("logoutButton").addEventListener("click",async()=>{await supabaseClient.auth.signOut();onlineUser=null;await updateOnlineUI();});
+$("refreshLeaderboard").addEventListener("click",refreshLeaderboard);
+supabaseClient.auth.onAuthStateChange(()=>{setTimeout(()=>updateOnlineUI(),0)});
+updateOnlineUI().catch(e=>setAuthMessage(e.message));
+
 render();setInterval(()=>{let t=$("timer");if(t){let left=Math.max(0,86400000-(Date.now()-state.lastBonus));t.textContent=fmt(left);if(left===0)render()}},1000);
 </script></body></html>
