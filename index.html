@@ -19,7 +19,7 @@ h1{margin:0;font-size:clamp(26px,6vw,42px);letter-spacing:2px}header p{margin:7p
 .stat,.panel,.card{background:linear-gradient(145deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:14px}
 .stat b{display:block;font-size:22px;color:var(--gold)}.muted,small{color:var(--muted)}
 .progress{height:9px;background:#080d18;border-radius:20px;overflow:hidden;margin:8px 0}.progress span{display:block;height:100%;background:#35d399}
-nav{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:16px 0}
+nav{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin:16px 0}
 button{border:0;border-radius:11px;padding:11px 13px;background:#34496e;color:white;font-weight:700;cursor:pointer}
 button:hover{filter:brightness(1.15)}button:disabled{opacity:.4;cursor:not-allowed}.active{background:#7c4dce}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
@@ -55,7 +55,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
  <div class="stats"><div class="stat"><b id="money">30.000 🪙</b><small>Guthaben</small></div><div class="stat"><b id="carCount">1 🚘</b><small>Autos</small></div><div class="stat"><b id="crateCount">0 🎁</b><small>Kisten geöffnet</small></div></div>
 </section>
 <nav>
-<button class="active" data-tab="start">🏠 Start</button><button data-tab="shop">🎁 Shop</button><button data-tab="garage">🚗 Garage</button><button data-tab="friends">👥 Freunde</button><button data-tab="profile">👤 Profil</button><button data-tab="rebirth">🔄 Wiedergeburt</button>
+<button class="active" data-tab="start">🏠 Start</button><button data-tab="shop">🎁 Shop</button><button data-tab="garage">🚗 Garage</button><button data-tab="friends">👥 Freunde</button><button data-tab="profile">👤 Profil</button><button data-tab="rebirth">🔄 Wiedergeburt</button><button data-tab="online">🌐 Online</button>
 </nav>
 <section id="start" class="panel">
 <h2 id="welcome">Willkommen!</h2><div class="art">🏎️ 🚙 🏁</div>
@@ -73,8 +73,73 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
 <section id="profile" class="hidden panel"><h2>👤 Spielerprofil</h2><h3 style="color:var(--gold)" id="profileName">Spieler</h3><form id="nameForm" style="display:flex;gap:8px"><input id="nameInput" placeholder="Dein Spielername" maxlength="20" required><button>Speichern</button></form><div id="statsArea"></div><h3>🎁 Tagesbonus</h3><div id="bonusArea"></div></section>
 <section id="rebirth" class="hidden panel"><h2>🔄 Wiedergeburt</h2><p class="muted">Starte neu und werde dauerhaft stärker! Bei einer Wiedergeburt werden Level, XP, Guthaben und Garage zurückgesetzt. Name, Freunde, Statistik und Tagesbonus-Timer bleiben erhalten.</p><div id="rebirthArea"></div></section>
 <footer>Dein Spielstand wird in diesem Browser gespeichert. Beim Löschen der Browserdaten kann er verloren gehen.</footer>
+<section id="online" class="hidden panel">
+<h2>🌐 CAR EMPIRE Online</h2>
+<p class="muted">Erstelle ein Konto, sichere deinen Spielstand und finde andere Spieler.</p>
+<div id="onlineAuth">
+<form id="onlineAuthForm" style="display:grid;gap:9px;max-width:460px">
+<input id="onlineEmail" type="email" placeholder="E-Mail-Adresse" autocomplete="email" required>
+<input id="onlinePassword" type="password" placeholder="Passwort (mind. 6 Zeichen)" minlength="6" autocomplete="current-password" required>
+<input id="onlineName" type="text" placeholder="Spielername (für Registrierung)" maxlength="24">
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="submit">Anmelden</button><button type="button" id="onlineSignup">Konto erstellen</button></div>
+</form><p id="onlineAuthMsg" class="muted" role="status"></p>
+</div>
+<div id="onlineAccount" class="hidden">
+<div class="row"><span>Angemeldet als</span><b id="onlineAccountName"></b></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button id="onlineSave">☁️ Spielstand sichern</button><button id="onlineLoad">⬇️ Spielstand laden</button><button id="onlineLogout">Abmelden</button></div>
+<p id="onlineSaveMsg" class="muted" role="status"></p>
+<h3>👥 Freunde online</h3>
+<form id="onlineFriendForm" style="display:flex;gap:8px"><input id="onlineFriendName" placeholder="Exakter Spielername" maxlength="32" required><button>Einladen</button></form>
+<div id="onlineFriendList"></div>
+<h3>🏆 Globale Münz-Rangliste</h3><button id="onlineLeaderboardRefresh">Aktualisieren</button><div id="onlineLeaderboard"></div>
+</div>
+<p class="muted">Hinweis: Die Rangliste zeigt nur serverseitig eingetragene Kontostände. Die automatische, manipulationssichere Münz-Synchronisierung wird als nächster Schritt eingerichtet.</p>
+</section>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const SUPABASE_URL="https://fluwwkxtwchalcwmmxcx.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_TgA9P9cCES7APa5KISeoFQ_Cqhd4Dhe";
+const onlineDb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+let onlineUser=null;
+function onlineMsg(id,msg){const e=$(id);if(e)e.textContent=msg}
+async function onlineRefresh(){
+ const {data:{session}}=await onlineDb.auth.getSession();onlineUser=session?.user||null;
+ $("onlineAuth").classList.toggle("hidden",!!onlineUser);$("onlineAccount").classList.toggle("hidden",!onlineUser);
+ if(!onlineUser){$("onlineLeaderboard").innerHTML="";return}
+ const {data:profile}=await onlineDb.from("profiles").select("username,display_name").eq("id",onlineUser.id).maybeSingle();
+ $("onlineAccountName").textContent=(profile?.display_name||profile?.username||onlineUser.email);
+ await onlineLoadFriends();await onlineLoadLeaderboard();
+}
+async function onlineCloudSave(){
+ if(!onlineUser)throw new Error("Bitte zuerst anmelden.");
+ const {error}=await onlineDb.from("game_saves").upsert({user_id:onlineUser.id,save_data:state,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+ if(error)throw error;onlineMsg("onlineSaveMsg","Spielstand wurde in der Cloud gesichert.");
+}
+async function onlineCloudLoad(){
+ if(!onlineUser)throw new Error("Bitte zuerst anmelden.");
+ const {data,error}=await onlineDb.from("game_saves").select("save_data").eq("user_id",onlineUser.id).maybeSingle();
+ if(error)throw error;if(!data){onlineMsg("onlineSaveMsg","Noch kein Cloud-Spielstand vorhanden.");return}
+ state={...state,...data.save_data};localStorage.setItem("carEmpireSave",JSON.stringify(state));render();onlineMsg("onlineSaveMsg","Cloud-Spielstand geladen.");
+}
+async function onlineLoadFriends(){
+ const {data,error}=await onlineDb.from("friendships").select("id,requester_id,addressee_id,status,requester:profiles!friendships_requester_id_fkey(username,display_name),addressee:profiles!friendships_addressee_id_fkey(username,display_name)").or("requester_id.eq."+onlineUser.id+",addressee_id.eq."+onlineUser.id).order("created_at",{ascending:false});
+ const box=$("onlineFriendList");if(error){box.textContent="Freunde konnten nicht geladen werden: "+error.message;return}
+ box.innerHTML=(data||[]).map(x=>{const incoming=x.addressee_id===onlineUser.id;const p=incoming?x.requester:x.addressee;const label=p?.display_name||p?.username||"Spieler";return '<div class="row"><span>'+escapeHTML(label)+' · '+(x.status==="pending"?(incoming?"Anfrage erhalten":"Anfrage gesendet"):x.status==="accepted"?"Freund":"Abgelehnt")+'</span>'+(incoming&&x.status==="pending"?'<button onclick="onlineRespondFriend(\''+x.id+'\',\'accepted\')">Annehmen</button>':"")+'</div>'}).join("")||"<p class='muted'>Noch keine Online-Freunde.</p>";
+}
+async function onlineRespondFriend(id,status){const {error}=await onlineDb.from("friendships").update({status}).eq("id",id);if(error){onlineMsg("onlineSaveMsg",error.message);return}await onlineLoadFriends()}
+async function onlineAddFriend(e){e.preventDefault();const username=$("onlineFriendName").value.trim().toLowerCase();const {data:p,error:pe}=await onlineDb.from("profiles").select("id,username").ilike("username",username).maybeSingle();if(pe||!p){onlineMsg("onlineSaveMsg","Spielername nicht gefunden.");return}if(p.id===onlineUser.id){onlineMsg("onlineSaveMsg","Du kannst dich nicht selbst einladen.");return}const {error}=await onlineDb.from("friendships").insert({requester_id:onlineUser.id,addressee_id:p.id,status:"pending"});onlineMsg("onlineSaveMsg",error?error.message:"Freundschaftsanfrage gesendet.");$("onlineFriendName").value="";await onlineLoadFriends()}
+async function onlineLoadLeaderboard(){const box=$("onlineLeaderboard");box.textContent="Lade Rangliste …";const {data,error}=await onlineDb.from("global_money_leaderboard").select("rank,username,display_name,money").order("rank",{ascending:true}).limit(100);if(error){box.textContent="Rangliste noch nicht verfügbar: "+error.message;return}box.innerHTML=(data||[]).map(x=>'<div class="row"><b>#'+x.rank+'</b><span style="flex:1">'+escapeHTML(x.display_name||x.username)+'</span><b>'+Number(x.money).toLocaleString("de-DE")+' 🪙</b></div>').join("")||"<p class='muted'>Noch keine Einträge. Münzstände werden im nächsten Schritt serverseitig synchronisiert.</p>"}
+$("onlineAuthForm").addEventListener("submit",async e=>{e.preventDefault();const {error}=await onlineDb.auth.signInWithPassword({email:$("onlineEmail").value.trim(),password:$("onlinePassword").value});onlineMsg("onlineAuthMsg",error?error.message:"Angemeldet.");if(!error){await onlineRefresh();}});
+$("onlineSignup").addEventListener("click",async()=>{const email=$("onlineEmail").value.trim(),password=$("onlinePassword").value,display_name=$("onlineName").value.trim()||"Spieler";if(!email||password.length<6){onlineMsg("onlineAuthMsg","Bitte E-Mail und Passwort mit mindestens 6 Zeichen eingeben.");return}const {error}=await onlineDb.auth.signUp({email,password,options:{data:{display_name}}});onlineMsg("onlineAuthMsg",error?error.message:"Registrierung gestartet. Prüfe ggf. dein E-Mail-Postfach zur Bestätigung.")});
+$("onlineSave").addEventListener("click",()=>onlineCloudSave().catch(e=>onlineMsg("onlineSaveMsg",e.message)));
+$("onlineLoad").addEventListener("click",()=>onlineCloudLoad().catch(e=>onlineMsg("onlineSaveMsg",e.message)));
+$("onlineLogout").addEventListener("click",async()=>{await onlineDb.auth.signOut();await onlineRefresh()});
+$("onlineFriendForm").addEventListener("submit",onlineAddFriend);
+$("onlineLeaderboardRefresh").addEventListener("click",onlineLoadLeaderboard);
+onlineDb.auth.onAuthStateChange(()=>setTimeout(()=>onlineRefresh(),0));
+onlineRefresh().catch(e=>onlineMsg("onlineAuthMsg",e.message));
+</script>
 const $=id=>document.getElementById(id);
 const MAX_CARS=25;
 const pools={
