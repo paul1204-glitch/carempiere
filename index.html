@@ -58,7 +58,7 @@ function renderWorld(){
  draw(sphereM,[-9,-.05,-17],[5,.08,4],[.08,.55,.72]);
  for(let i=0;i<fires;i++)draw(coneM,[px+Math.sin(yaw)*2,.6,pz-Math.cos(yaw)*2],[.22,.9,.22],[1,.35,.04]);
 }
-function resize(){let d=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.floor(innerWidth*d);canvas.height=Math.floor(innerHeight*d)}addEventListener('resize',resize);resize();
+function resize(){let d=Math.min(window.devicePixelRatio||1,1.5),r=canvas.getBoundingClientRect();canvas.width=Math.max(1,Math.floor(r.width*d));canvas.height=Math.max(1,Math.floor(r.height*d));}window.addEventListener('resize',resize);resize();
 function nearest(){let best=null,dist=3.4;for(let o of objects){let d=Math.hypot(o.x-px,o.z-pz);if(!o.taken&&d<dist){dist=d;best=o}}return best}
 function say(s){document.getElementById('hint').innerHTML=s+'<br><span class="small">WASD laufen · Maus umsehen · E sammeln</span>'}
 function collect(){let o=nearest();if(!o){say('Keine Ressource in Reichweite. Geh näher heran.');return}o.taken=true;if(o.type==='palm'){wood+=2;say('Du hast Holz gesammelt.')}else if(o.type==='rock'){stone++;say('Du hast einen Stein gesammelt.')}else{berries+=2;say('Du hast Beeren gepflückt.')}hud()}
