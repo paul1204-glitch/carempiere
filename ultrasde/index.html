@@ -227,7 +227,7 @@ function init3D(){
  function seatBatch(entries,rotation){
   const bases=new THREE.InstancedMesh(seatGeo,seatMaterials[0],entries.length),backs=new THREE.InstancedMesh(backGeo,seatMaterials[1],entries.length);
   const dummy=new THREE.Object3D();
-  entries.forEach((p,i)=>{dummy.position.set(p[0],p[1],p[2]);dummy.rotation.set(0,rotation,0);dummy.updateMatrix();bases.setMatrixAt(i,dummy.matrix);dummy.position.y+=.19;dummy.position.z-=.13;dummy.updateMatrix();backs.setMatrixAt(i,dummy.matrix);const c=seatMaterials[(i*7+Math.floor(p[0]*2)+Math.floor(p[2]*2)+20)%seatMaterials.length].color;bases.setColorAt(i,c);backs.setColorAt(i,c)});
+  entries.forEach((p,i)=>{dummy.position.set(p[0],p[1],p[2]);dummy.rotation.set(0,rotation,0);dummy.updateMatrix();bases.setMatrixAt(i,dummy.matrix);dummy.position.y+=.19;dummy.position.z-=.13;dummy.updateMatrix();backs.setMatrixAt(i,dummy.matrix);const ci=((i*7+Math.floor(p[0]*2)+Math.floor(p[2]*2)+1000)%seatMaterials.length);const c=seatMaterials[ci].color;bases.setColorAt(i,c);backs.setColorAt(i,c)});
   bases.castShadow=true;backs.castShadow=true;root.add(bases,backs);
  }
  // Lower side stands
