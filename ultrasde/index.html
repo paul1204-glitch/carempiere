@@ -224,8 +224,9 @@ function init3D(){
  // Bowl seating: concrete terrace tiers with separate lower and upper decks
  const seatGeo=new THREE.BoxGeometry(.43,.105,.36),backGeo=new THREE.BoxGeometry(.43,.31,.075);
  const seatMaterials=['#254f78','#39749a','#7f3b45','#c18c3e','#d7d4c8','#527b58','#536675'].map(c=>M(c,.62,.08));
+ const seatBaseMat=M('#ffffff',.62,.08),seatBackMat=M('#ffffff',.62,.08);
  function seatBatch(entries,rotation){
-  const bases=new THREE.InstancedMesh(seatGeo,seatMaterials[0],entries.length),backs=new THREE.InstancedMesh(backGeo,seatMaterials[1],entries.length);
+  const bases=new THREE.InstancedMesh(seatGeo,seatBaseMat,entries.length),backs=new THREE.InstancedMesh(backGeo,seatBackMat,entries.length);
   const dummy=new THREE.Object3D();
   entries.forEach((p,i)=>{dummy.position.set(p[0],p[1],p[2]);dummy.rotation.set(0,rotation,0);dummy.updateMatrix();bases.setMatrixAt(i,dummy.matrix);dummy.position.y+=.19;dummy.position.z-=.13;dummy.updateMatrix();backs.setMatrixAt(i,dummy.matrix);const ci=((i*7+Math.floor(p[0]*2)+Math.floor(p[2]*2)+1000)%seatMaterials.length);const c=seatMaterials[ci].color;bases.setColorAt(i,c);backs.setColorAt(i,c)});
   bases.castShadow=true;backs.castShadow=true;root.add(bases,backs);
@@ -401,9 +402,8 @@ function buildStadiumCrowd(){
 function rebuildCrowd(){
  if(!fansGroup)return;fansGroup.clear();flagsGroup.clear();animatedFans=[];
  const count=Math.min(state.fans,168),shirt=new THREE.MeshStandardMaterial({color:state.color,roughness:.92}),skin=mat("#c99b79"),shorts=mat("#202938"),cols=18;
- for(let i=0;i<count;i++){
-  const col=i%cols,row=Math.floor(i/cols),x=(col-(cols-1)/2)*.72;
-  if(Math.abs(x)<1.2)continue;
+ let placed=0;for(let row=0;row<12&&placed<count;row++)for(let col=0;col<cols&&placed<count;col++){
+  const x=(col-(cols-1)/2)*.72;if(Math.abs(x)<1.2)continue;const i=placed++;
   const baseY=.22+row*.34,z=-18.1-row*.53,g=new THREE.Group(),arms=[];
   const body=new THREE.Mesh(new THREE.CapsuleGeometry(.17,.32,4,8),shirt);body.position.y=.78;g.add(body);
   const neck=new THREE.Mesh(new THREE.CylinderGeometry(.065,.075,.12,8),skin);neck.position.y=1.04;g.add(neck);
