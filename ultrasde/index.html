@@ -30,7 +30,9 @@ function buyChoreo(name,cost,rep){if(!spend(cost))return;state.items.push(name);
 function buyFlag(){if(!spend(90))return;state.flags++;state.items.push('Fahnenpaket');state.rep=Math.min(100,state.rep+4);log('Fahnenpaket gekauft. Neue Fahnen wehen in deiner Kurve.');renderUI()}
 function virtualPyro(){if(!spend(180))return;state.pyro++;state.items.push('Virtuelle Bengalo-Show');state.rep=Math.min(100,state.rep+7);addGlow();log('Virtuelle Bengalo-Show! Die Kurve leuchtet – reiner Spieleffekt.');renderUI()}
 function matchday(){state.day++;const income=35+state.fans*12+Math.floor(state.rep/5)*5;state.cash+=income;const joined=Math.random()<.65;if(joined){state.fans++;state.rep=Math.min(100,state.rep+1)}log('Spieltag '+state.day+': '+fmt(income)+' Einnahmen.'+(joined?' Ein neuer Fan kommt dazu!':''));renderUI()}
-function cameraHome(){targetX=0;targetY=1;targetZ=0;theta=.55;phi=1.02;radius=23;updateCamera()}\nfunction cameraCurve(){targetX=0;targetY=1.4;targetZ=-13;theta=0;phi=1.18;radius=17;updateCamera()}\nfunction cameraPitch(){targetX=0;targetY=0;targetZ=0;theta=0;phi=.72;radius=34;updateCamera()}
+function cameraHome(){targetX=0;targetY=1;targetZ=0;theta=.55;phi=1.02;radius=23;updateCamera()}
+function cameraCurve(){targetX=0;targetY=1.4;targetZ=-13;theta=0;phi=1.18;radius=17;updateCamera()}
+function cameraPitch(){targetX=0;targetY=0;targetZ=0;theta=0;phi=.72;radius=34;updateCamera()}
 function toggleRotate(){autoRotate=!autoRotate}
 function mat(color,roughness=.85){return new THREE.MeshStandardMaterial({color,roughness})}
 function box(w,h,d,color,x,y,z,group=root){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,y,z);group.add(m);return m}
