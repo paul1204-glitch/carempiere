@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UltrasDE – Kurvenmanager</title>
+<style>
+:root{--bg:#0b0d12;--panel:#151923;--panel2:#1d2330;--line:#2c3444;--text:#f4f6fb;--muted:#9ba6b8;--accent:#e5b341;--green:#57c58b;--red:#ed6b72}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% -10%,#293246 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:22px max(20px,calc((100vw - 1100px)/2));border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;background:#0b0d12d9;position:sticky;top:0;z-index:3;backdrop-filter:blur(12px)}
+.logo{font-weight:950;letter-spacing:2px;font-size:23px}.logo span{color:var(--accent)}.tag{color:var(--muted);font-size:12px}
+main{max-width:1100px;margin:30px auto;padding:0 20px}.hero{padding:28px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(120deg,#202a3a,#141923 65%);margin-bottom:20px}.eyebrow{color:var(--accent);font-weight:800;letter-spacing:2px;font-size:11px}.hero h1{font-size:clamp(28px,5vw,44px);line-height:1.08;margin:8px 0}.hero p{color:var(--muted);max-width:650px;margin-bottom:0}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px}.span3{grid-column:span 3}.span4{grid-column:span 4}.span5{grid-column:span 5}.span6{grid-column:span 6}.span7{grid-column:span 7}.span8{grid-column:span 8}.span12{grid-column:span 12}
+.stat{font-size:27px;font-weight:850;margin-top:3px}.muted{color:var(--muted)}h2{font-size:17px;margin:0 0 12px}h3{font-size:14px;margin:0 0 6px}
+button{border:0;border-radius:10px;padding:11px 14px;background:var(--accent);color:#171717;font-weight:850;cursor:pointer}button:hover{filter:brightness(1.08);transform:translateY(-1px)}button.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--text)}button.danger{background:#542b33;color:#ffdce0}button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:#0e121a;color:var(--text);margin:5px 0 13px}label{font-size:12px;color:var(--muted);font-weight:700}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.bar{height:8px;background:#30394a;border-radius:9px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--accent)}.feed{display:grid;gap:8px}.event{padding:10px 12px;border-radius:9px;background:#10151e;color:#cbd3df;font-size:13px;border-left:3px solid var(--accent)}
+.hidden{display:none!important}.crest{width:58px;height:66px;display:grid;place-items:center;clip-path:polygon(5% 0,95% 0,88% 76%,50% 100%,12% 76%);font-size:28px;font-weight:900;border:0;background:var(--accent);color:#151515}.clubhead{display:flex;gap:14px;align-items:center}.money{color:var(--green)}.warn{color:var(--red)}.stadium{height:130px;border-radius:12px;background:linear-gradient(180deg,#26354a,#151d2b);position:relative;overflow:hidden;display:grid;place-items:center;margin-top:10px}.stands{position:absolute;inset:15px 0 0;background:repeating-linear-gradient(90deg,#38465b 0 7px,#263346 7px 14px);clip-path:polygon(0 0,100% 0,92% 70%,8% 70%)}.pitch{position:absolute;bottom:-50px;width:75%;height:100px;border:2px solid #6a9c74;border-radius:50%;background:#254b37}.flare{position:absolute;font-size:36px;animation:glow .7s infinite alternate}@keyframes glow{to{filter:drop-shadow(0 0 18px #ff692e);transform:scale(1.18)}}
+footer{padding:30px 20px;text-align:center;color:var(--muted);font-size:12px}
+@media(max-width:750px){.span3,.span4,.span5,.span6,.span7,.span8{grid-column:span 12}header{padding:15px 20px}}
+</style></head>
+<body>
+<header><div><div class="logo">ULTRAS<span>DE</span></div><div class="tag">DEIN VEREIN. DEINE KURVE. DEINE ENTSCHEIDUNGEN.</div></div><div class="tag">PROTOTYP · VERSION 0.1</div></header>
+<main>
+<section id="create" class="hero">
+<div class="eyebrow">DEINE GESCHICHTE BEGINNT HIER</div><h1>Eine Kurve. Ein Fan. Deine Mission.</h1>
+<p>Gründe deinen eigenen Fußballverein und baue eine leidenschaftliche Fanszene auf. Plane Choreos, verwalte dein Budget und bring deine Kurve Spieltag für Spieltag nach vorne.</p>
+<div class="grid" style="margin-top:22px">
+<div class="card span6"><h2>Verein gründen</h2>
+<label for="club">Vereinsname</label><input id="club" maxlength="28" placeholder="z. B. FC Nordstadt">
+<label for="short">Kurzname</label><input id="short" maxlength="5" placeholder="z. B. FCN">
+<label for="color">Vereinsfarbe</label><select id="color"><option value="#e5b341">Gold</option><option value="#e34d55">Rot</option><option value="#4d8fe3">Blau</option><option value="#54b77b">Grün</option><option value="#eeeeee">Weiß</option><option value="#9c70d8">Violett</option></select>
+<button onclick="startGame()">Verein gründen & loslegen →</button></div>
+<div class="card span6"><h2>Dein Start</h2><div class="stat">1 Fan</div><p class="muted">Du bist der erste Fan deiner eigenen Szene. Dein Startkapital beträgt 500 € – jeder Kauf geht von deinem eigenen Ultra-Budget ab.</p><div class="event">🎟️ Erstes Ziel: Gewinne weitere Mitglieder für deine Kurve.</div><div class="event">🎨 Langfristig: Erstelle Choreografien, Banner und Auswärtsaktionen.</div></div>
+</div></section>
+<section id="game" class="hidden">
+<div class="hero"><div class="clubhead"><div class="crest" id="crest">U</div><div><div class="eyebrow">ULTRASDE · DEIN VEREIN</div><h1 id="clubTitle">Dein Verein</h1><div class="muted" id="clubSub">Deine Szene beginnt</div></div></div></div>
+<div class="grid">
+<div class="card span3"><div class="muted">Ultra-Mitglieder</div><div class="stat" id="fans">1</div><div class="muted">inkl. dir</div></div>
+<div class="card span3"><div class="muted">Dein Budget</div><div class="stat money" id="cash">500 €</div><div class="muted">Eigenes Szenekonto</div></div>
+<div class="card span3"><div class="muted">Kurven-Ruf</div><div class="stat" id="rep">1</div><div class="muted">von 100</div></div>
+<div class="card span3"><div class="muted">Spieltag</div><div class="stat" id="day">1</div><div class="muted">Saison 1</div></div>
+<div class="card span7"><h2>🏟️ Deine Kurve</h2><div class="muted" id="curveText">Eine Person. Ein Anfang.</div><div class="stadium"><div class="stands"></div><div class="pitch"></div><div id="flare" class="flare hidden">🔥</div></div><div class="actions"><button onclick="recruit()">＋ Fan anwerben · 75 €</button><button class="secondary" onclick="matchday()">Nächsten Spieltag spielen →</button></div></div>
+<div class="card span5"><h2>💶 Szenekasse</h2><p class="muted">Dein persönliches Geld. Plane deine Ausgaben mit Bedacht.</p><div class="stat money" id="cash2">500 €</div><div class="bar"><i id="budgetbar" style="width:50%"></i></div><div class="muted">Einnahmen entstehen durch Spieltage und Fanartikel-Verkäufe.</div></div>
+<div class="card span6"><h2>🎨 Choreo-Werkstatt</h2><p class="muted">Bereite eine optische Aktion für den nächsten Spieltag vor.</p><div class="event">Papier-Choreo – 120 € · +8 Ruf</div><div class="event">Riesenbanner – 200 € · +13 Ruf</div><div class="event">Block-Choreo – 300 € · +20 Ruf</div><div class="actions"><button onclick="buy('Papier-Choreo',120,8)">Papier-Choreo</button><button class="secondary" onclick="buy('Riesenbanner',200,13)">Banner</button><button class="secondary" onclick="buy('Block-Choreo',300,20)">Block-Choreo</button></div></div>
+<div class="card span6"><h2>🚩 Kurven-Ausstattung</h2><p class="muted">Baue deinen eigenen Look auf.</p><div class="event">Fahnenpaket – 90 € · +4 Ruf</div><div class="event">Doppelhalter – 140 € · +6 Ruf</div><div class="event">Virtuelle Bengalo-Show – 180 € · +7 Ruf</div><div class="actions"><button onclick="buy('Fahnenpaket',90,4)">Fahnen</button><button class="secondary" onclick="buy('Doppelhalter',140,6)">Doppelhalter</button><button class="secondary" onclick="flareShow()">🔥 Bengalo-Show</button></div></div>
+<div class="card span7"><h2>📋 Szenetagebuch</h2><div class="feed" id="feed"><div class="event">Willkommen bei UltrasDE. Deine Geschichte beginnt!</div></div></div>
+<div class="card span5"><h2>🏅 Deine Sammlung</h2><div id="inventory" class="muted">Noch keine Ausrüstung gekauft.</div><div class="actions"><button class="secondary" onclick="saveGame()">Spielstand sichern</button><button class="danger" onclick="resetGame()">Neues Spiel</button></div></div>
+</div></section>
+</main><footer>UltrasDE · Version 0.1 · Browser-Spielstand wird lokal auf diesem Gerät gespeichert. Alle Pyro-Effekte sind rein virtuell.</footer>
+<script>
+let s=null;
+const $=id=>document.getElementById(id);
+function money(n){return Math.floor(n).toLocaleString('de-DE')+' €'}
+function log(t){let e=document.createElement('div');e.className='event';e.textContent=t;$('feed').prepend(e)}
+function render(){if(!s)return;$('create').classList.add('hidden');$('game').classList.remove('hidden');$('clubTitle').textContent=s.club;$('clubSub').textContent=s.short+' · Ultra-Szene';$('crest').textContent=s.short.slice(0,2);$('crest').style.background=s.color;$('fans').textContent=s.fans;$('cash').textContent=money(s.cash);$('cash2').textContent=money(s.cash);$('rep').textContent=s.rep;$('day').textContent=s.day;$('curveText').textContent=s.fans===1?'Eine Person. Ein Anfang.':s.fans+' Menschen stehen inzwischen hinter '+s.club+'.';$('budgetbar').style.width=Math.max(0,Math.min(100,s.cash/10))+'%';$('inventory').textContent=s.items.length?s.items.join(' · '):'Noch keine Ausrüstung gekauft.';localStorage.setItem('ultrasde-save',JSON.stringify(s))}
+function startGame(){let club=$('club').value.trim(),short=$('short').value.trim().toUpperCase();if(!club||!short){alert('Bitte Vereinsname und Kurzkürzel eintragen.');return}s={club,short,color:$('color').value,fans:1,cash:500,rep:1,day:1,items:[]};log('Du hast '+club+' gegründet. Du bist das erste Mitglied deiner Szene.');render()}
+function spend(cost){if(s.cash<cost){log('Nicht genug Geld! Dir fehlen '+money(cost-s.cash)+'.');return false}s.cash-=cost;return true}
+function recruit(){if(!spend(75))return;s.fans++;s.rep+=2;log('Ein neuer Fan ist deiner Szene beigetreten. Willkommen in der Kurve!');render()}
+function buy(name,cost,rep){if(!spend(cost))return;s.items.push(name);s.rep=Math.min(100,s.rep+rep);log(name+' wurde gekauft. Deine Kurve gewinnt an Charakter.');render()}
+function flareShow(){if(!spend(180))return;s.rep=Math.min(100,s.rep+7);s.items.push('Virtuelle Bengalo-Show');$('flare').classList.remove('hidden');setTimeout(()=>$('flare').classList.add('hidden'),2400);log('Virtuelle Bengalo-Show gezündet! Die Kurve leuchtet – rein als Spieleffekt.');render()}
+function matchday(){s.day++;let income=35+s.fans*12+Math.floor(s.rep/5)*5;s.cash+=income;let gain=Math.random()<.65?1:0;if(gain){s.fans++;s.rep=Math.min(100,s.rep+1)}log('Spieltag '+s.day+': '+money(income)+' Einnahmen durch Fanartikel und Beiträge.'+(gain?' Ein neuer Fan ist dazugekommen!':''));render()}
+function saveGame(){localStorage.setItem('ultrasde-save',JSON.stringify(s));log('Spielstand wurde auf diesem Gerät gesichert.')}
+function resetGame(){if(confirm('Wirklich einen neuen Spielstand beginnen? Dein bisheriger Spielstand wird überschrieben.')){localStorage.removeItem('ultrasde-save');s=null;$('game').classList.add('hidden');$('create').classList.remove('hidden')}}
+try{let old=localStorage.getItem('ultrasde-save');if(old){s=JSON.parse(old);render()}}catch(e){}
+</script></body></html>
