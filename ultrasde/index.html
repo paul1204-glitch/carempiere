@@ -8,7 +8,7 @@
 <section id="setup" class="panel"><div class="gold"><b>DEINE GESCHICHTE BEGINNT HIER</b></div><h1>Gründe deinen Verein.</h1><p class="muted">Starte mit einem Fan und 500 €. Baue deine Kurve im 3D-Stadion auf.</p><div class="grid"><div><label>Vereinsname</label><input id="club" placeholder="FC Nordstadt" maxlength="28"></div><div><label>Kürzel</label><input id="short" placeholder="FCN" maxlength="5"></div><div><label>Vereinsfarbe</label><select id="color"><option value="#e5b341">Gold</option><option value="#e34d55">Rot</option><option value="#4d8fe3">Blau</option><option value="#54b77b">Grün</option><option value="#eeeeee">Weiß</option><option value="#9c70d8">Violett</option></select></div></div><button onclick="startGame()">Verein gründen →</button></section>
 <section id="game" class="hidden"><div class="panel"><div class="gold">DEIN VEREIN</div><h1 id="clubTitle"></h1><div class="muted" id="clubSub"></div></div>
 <div class="grid"><div class="panel"><div class="muted">Ultra-Mitglieder</div><div class="stat" id="fans">1</div></div><div class="panel"><div class="muted">Dein Budget</div><div class="stat gold" id="cash">500 €</div></div><div class="panel"><div class="muted">Kurven-Ruf</div><div class="stat" id="rep">1</div></div><div class="panel"><div class="muted">Spieltag</div><div class="stat" id="day">1</div></div></div>
-<div class="panel"><div class="toolbar"><div><h2>🏟️ Dein 3D-Stadion</h2><div class="hint">Mit Maus/Finger ziehen: Kamera drehen · Mausrad: Zoom</div></div><div><button class="alt" onclick="cameraHome()">Kamera zurücksetzen</button><button class="alt" onclick="toggleRotate()">⟳ Auto-Kamera</button></div></div><canvas id="world"></canvas>
+<div class="panel"><div class="toolbar"><div><h2>🏟️ Dein 3D-Stadion</h2><div class="hint">Mit Maus/Finger ziehen: Kamera drehen · Mausrad: Zoom</div></div><div><button class="alt" onclick="cameraHome()">Kurvenblick</button><button class="alt" onclick="cameraPitch()">Spielfeldblick</button><button class="alt" onclick="cameraHome()">Übersicht</button></div></div><canvas id="world"></canvas>
 <div class="toolbar"><span class="hint" id="curveText">Eine Person. Ein Anfang.</span><button onclick="matchday()">Nächsten Spieltag spielen →</button></div></div>
 <div class="grid">
 <div class="panel"><h2>👥 Mitglieder</h2><p class="muted">Lade neue Fans in deine Kurve ein.</p><button onclick="recruit()">Fan anwerben · 75 €</button></div>
@@ -18,7 +18,7 @@
 </div></section><p class="hint">UltrasDE 3D · Alle Pyro-Effekte sind rein virtuell. 3D-Grafik benötigt WebGL und eine Internetverbindung zum Laden der Grafikbibliothek.</p></main>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-let state=null,scene,camera,renderer,root,clock=new THREE.Clock(),fansGroup,flagsGroup,effects=[],autoRotate=false,drag=false,lastX=0,lastY=0,theta=0.55,phi=1.02,radius=23;
+let state=null,scene,camera,renderer,root,clock=new THREE.Clock(),fansGroup,flagsGroup,effects=[],autoRotate=false,drag=false,lastX=0,lastY=0,theta=0.55,phi=1.02,radius=23,targetX=0,targetY=1,targetZ=0;
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.floor(n).toLocaleString('de-DE')+' €';
 function log(t){const d=document.createElement('div');d.className='event';d.textContent=t;$('feed').prepend(d)}
@@ -30,7 +30,7 @@ function buyChoreo(name,cost,rep){if(!spend(cost))return;state.items.push(name);
 function buyFlag(){if(!spend(90))return;state.flags++;state.items.push('Fahnenpaket');state.rep=Math.min(100,state.rep+4);log('Fahnenpaket gekauft. Neue Fahnen wehen in deiner Kurve.');renderUI()}
 function virtualPyro(){if(!spend(180))return;state.pyro++;state.items.push('Virtuelle Bengalo-Show');state.rep=Math.min(100,state.rep+7);addGlow();log('Virtuelle Bengalo-Show! Die Kurve leuchtet – reiner Spieleffekt.');renderUI()}
 function matchday(){state.day++;const income=35+state.fans*12+Math.floor(state.rep/5)*5;state.cash+=income;const joined=Math.random()<.65;if(joined){state.fans++;state.rep=Math.min(100,state.rep+1)}log('Spieltag '+state.day+': '+fmt(income)+' Einnahmen.'+(joined?' Ein neuer Fan kommt dazu!':''));renderUI()}
-function cameraHome(){theta=.55;phi=1.02;radius=23;updateCamera()}
+function cameraHome(){targetX=0;targetY=1;targetZ=0;theta=.55;phi=1.02;radius=23;updateCamera()}\nfunction cameraCurve(){targetX=0;targetY=1;targetZ=0;theta=Math.PI;phi=1.18;radius=19;updateCamera()}\nfunction cameraPitch(){targetX=0;targetY=0;targetZ=0;theta=Math.PI/2;phi=.82;radius=28;updateCamera()}
 function toggleRotate(){autoRotate=!autoRotate}
 function mat(color,roughness=.85){return new THREE.MeshStandardMaterial({color,roughness})}
 function box(w,h,d,color,x,y,z,group=root){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,y,z);group.add(m);return m}
@@ -43,8 +43,8 @@ function rebuildCrowd(){if(!fansGroup)return;fansGroup.clear();flagsGroup.clear(
 const bannerCount=Math.min(1+state.choreo,5);for(let i=0;i<bannerCount;i++){const b=box(2.7,.9,.08,i===0?state.color:'#e8e9e9',-5+i*2.5,2.9,-11.2,flagsGroup);const canvas=document.createElement('canvas');canvas.width=256;canvas.height=96;const ctx=canvas.getContext('2d');ctx.fillStyle=i===0?state.color:'#f0f0f0';ctx.fillRect(0,0,256,96);ctx.fillStyle='#111827';ctx.font='bold 34px sans-serif';ctx.textAlign='center';ctx.fillText(state.short,128,60);const tex=new THREE.CanvasTexture(canvas);b.material=new THREE.MeshStandardMaterial({map:tex,side:THREE.DoubleSide});}
 for(let i=0;i<state.flags;i++){const x=-6+i*1.5;box(.07,2.1,.07,'#d9e2ef',x,2.4,-10.9,flagsGroup);const f=box(.95,.55,.06,state.color,x+.48,3.05,-10.9,flagsGroup);f.rotation.y=-.12}}
 function addGlow(){for(let i=0;i<3;i++){const l=new THREE.PointLight('#ff572d',35,9);l.position.set(-3+i*3,2.8,-10);scene.add(l);effects.push({light:l,until:performance.now()+2600})}}
-function updateCamera(){if(!camera)return;camera.position.set(radius*Math.sin(phi)*Math.sin(theta),radius*Math.cos(phi),radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(0,1,0)}
+function updateCamera(){if(!camera)return;camera.position.set(targetX+radius*Math.sin(phi)*Math.sin(theta),targetY+radius*Math.cos(phi),targetZ+radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(targetX,targetY,targetZ)}
 function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();if(autoRotate&&!drag){theta+=.002;updateCamera()}if(flagsGroup)flagsGroup.children.forEach((o,i)=>{if(o.geometry?.type==='BoxGeometry'&&o.position.y>2.7)o.rotation.z=Math.sin(t*2+i)*.04});const now=performance.now();effects=effects.filter(e=>{if(now>e.until){scene.remove(e.light);return false}e.light.intensity=25+Math.random()*18;return true});renderer.render(scene,camera)}
-window.startGame=startGame;window.recruit=recruit;window.buyChoreo=buyChoreo;window.buyFlag=buyFlag;window.virtualPyro=virtualPyro;window.matchday=matchday;window.cameraHome=cameraHome;window.toggleRotate=toggleRotate;
+window.startGame=startGame;window.recruit=recruit;window.buyChoreo=buyChoreo;window.buyFlag=buyFlag;window.virtualPyro=virtualPyro;window.matchday=matchday;window.cameraHome=cameraHome;window.cameraCurve=cameraCurve;window.cameraPitch=cameraPitch;window.toggleRotate=toggleRotate;
 try{const old=localStorage.getItem('ultrasde-3d-save');if(old){state=JSON.parse(old);renderUI();init3D()}}catch(e){}
 </script></body></html>
