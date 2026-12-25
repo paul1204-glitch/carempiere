@@ -92,7 +92,21 @@ body.match-mode #matchPanel .hint{display:block;margin-top:9px}
 <div class="panel"><h2>📋 Szenetagebuch</h2><div id="feed"></div><div class="hint">Spielstand wird automatisch lokal in diesem Browser gespeichert.</div></div>
 </div></section><p class="hint">UltrasDE 3D · Alle Pyro-Effekte sind rein virtuell. 3D-Grafik benötigt WebGL und eine Internetverbindung zum Laden der Grafikbibliothek.</p></main>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+let THREE;
+try {
+ THREE = await Promise.race([
+  import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'),
+  new Promise((_,reject)=>setTimeout(()=>reject(new Error('CDN timeout')),9000))
+ ]);
+} catch(primaryError) {
+ try {
+  THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js');
+ } catch(fallbackError) {
+  const splash=document.getElementById('loadingScreen');
+  if(splash) splash.innerHTML='<div class="loader-mark">ULTRAS<span>DE</span></div><p style="color:#d5dce5;text-align:center;max-width:320px;line-height:1.6">Die 3D-Bibliothek konnte nicht geladen werden.<br>Bitte Internetverbindung prüfen und die Seite neu laden.</p><button onclick="location.reload()">Erneut versuchen</button>';
+  throw fallbackError;
+ }
+}
 let state=null,scene,camera,renderer,root,clock=new THREE.Clock(),fansGroup,flagsGroup,audienceGroup,awayGroup,effects=[],animatedFans=[],audienceActors=[],awayActors=[],choreoUntil=0,autoRotate=false,drag=false,lastX=0,lastY=0,theta=0.62,phi=1.08,radius=42,targetX=0,targetY=4.1,targetZ=0,matchTimer=null,matchMinute=0,matchScore=[0,0],matchLive=false,matchChoreo=false,matchPyro=[],smoke=[];
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.floor(n).toLocaleString('de-DE')+' €';
