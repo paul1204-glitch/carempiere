@@ -184,6 +184,21 @@ function init3D(){
  for(const x of [-7.3,7.3])for(const z of [-12.2,12.2]){rod([x,-.29,z],[x,-.29,z+(z>0?-0.42:.42)],.025,'#f5f0e2');}
  // Corner flags
  for(const x of [-7.3,7.3])for(const z of [-12.2,12.2]){const p=add(new THREE.CylinderGeometry(.025,.035,.82,10),M('#f3f3ec',.5),x,.08,z);const f=add(new THREE.PlaneGeometry(.42,.25),M((x*z)>0?'#d7aa43':'#e7e9e9',.7),x+(x>0?-.2:.2),.38,z);f.rotation.y=x>0?-.28:.28}
+ // LED perimeter advertising and technical areas
+ const ledPanels=['#d5a74e','#7c9fb4','#a9b5b9','#9b4148'].map(c=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.42,roughness:.48}));
+ for(const side of [-1,1]){
+  for(let z=-10.8;z<=10.8;z+=2.35){const p=add(new THREE.BoxGeometry(.2,.72,2.2),ledPanels[(Math.floor((z+11)/2.35)+1)%ledPanels.length],side*7.72,.05,z);p.castShadow=false}
+  for(let x=-7.2;x<=7.2;x+=2.35){const p=add(new THREE.BoxGeometry(2.2,.72,.2),ledPanels[(Math.floor((x+7.2)/2.35)+2)%ledPanels.length],x,.05,side*16.05);p.castShadow=false}
+ }
+ // Covered dugouts with glazing, roof fascia and individual technical-area seats
+ for(const side of [-1,1]){
+  const x=side*10.15,z=0;
+  block(.18,1.7,7.4,'#293843',x,.55,z,root,M('#293843',.42,.25));
+  block(1.2,.12,7.8,'#52616d',x+side*.12,1.52,z,root,M('#52616d',.48,.35));
+  const pane=add(new THREE.BoxGeometry(.07,1.18,7.1),glass,x-side*.05,.78,z);pane.castShadow=false;
+  for(let k=0;k<8;k++){block(.62,.42,.55,k%2?'#344b60':'#8c9aa4',x-side*.62,.32,z-3.1+k*.88,root,M(k%2?'#344b60':'#8c9aa4',.7))}
+  block(.16,.1,8.0,'#d5b05f',x+side*.12,1.61,z,root,M('#d5b05f',.42,.45));
+ }
  // Full-size goals: completely open goal mouth, net only behind and around the frame
  function makeGoal(frontZ,backDirection){
   const g=new THREE.Group();root.add(g);const frame=M('#f5f5ee',.32,.18),netMat=new THREE.LineBasicMaterial({color:'#d9e2e4',transparent:true,opacity:.68});
