@@ -265,18 +265,30 @@ function init3D(){
   block(36,.18,.12,'#a1b7c3',0,5.25,side*34.2,root,glass);
   block(40,.42,1.25,'#d0a958',0,6.12,side*34.2,root,M('#d0a958',.45,.55));
  }
- // Roof: broad cantilever canopy with a dark underside, steel trusses and radial columns
+ // Roof: curved cantilever canopies with layered cladding, trusses and visible soffit
+ function canopyLong(side){
+  const pos=[],uv=[],idx=[],nx=32,nz=10;
+  for(let i=0;i<=nx;i++){const x=-20+i*40/nx;for(let j=0;j<=nz;j++){const t=j/nz,z=side*(23.5+t*13.2),y=14.75-1.0*t+.34*Math.cos((x/20)*Math.PI*.5);pos.push(x,y,z);uv.push(i/nx,t)}}
+  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const a=i*(nz+1)+j,b=a+nz+1;idx.push(a,b,a+1,b,b+1,a+1)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+  const panel=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:'#354452',roughness:.52,metalness:.38,side:THREE.DoubleSide}));panel.castShadow=true;panel.receiveShadow=true;root.add(panel);
+  const soffit=new THREE.Mesh(g.clone(),new THREE.MeshStandardMaterial({color:'#202b35',roughness:.76,metalness:.18,side:THREE.DoubleSide}));soffit.scale.set(.995,.995,.995);soffit.position.y=-.12;root.add(soffit);
+ }
+ function canopyEnd(side){
+  const pos=[],idx=[],nx=20,nz=10;
+  for(let i=0;i<=nx;i++){const x=side*(13+i*1.35);for(let j=0;j<=nz;j++){const t=j/nz,z=-27+t*54,y=14.45-.9*i/nx+.24*Math.cos((z/27)*Math.PI*.5);pos.push(x,y,z)}}
+  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const a=i*(nz+1)+j,b=a+nz+1;idx.push(a,b,a+1,b,b+1,a+1)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+  const panel=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:'#354452',roughness:.52,metalness:.38,side:THREE.DoubleSide}));panel.castShadow=true;root.add(panel);
+ }
  for(const side of [-1,1]){
-  block(39,.72,11,'#303d49',0,14.4,side*30.4,root,roofMat);
-  block(39,.24,10.6,'#52616d',0,14.88,side*30.4,root,M('#52616d',.48,.42));
-  block(11,.72,53,'#303d49',side*25.8,14.4,0,root,roofMat);
-  block(10.6,.24,53,'#52616d',side*25.8,14.88,0,root,M('#52616d',.48,.42));
-  for(let x=-18;x<=18;x+=3){rod([x,14.0,side*25.2],[x,14.0,side*35.4],.09,'#b4bec5');rod([x,14.0,side*25.2],[x,10.4,side*20.8],.075,'#82909a');}
-  for(let z=-25;z<=25;z+=3){rod([side*20.5,14.0,z],[side*31.1,14.0,z],.09,'#b4bec5');rod([side*20.5,14.0,z],[side*17.2,10.2,z],.075,'#82909a');}
-  for(let x=-18;x<=18;x+=6){block(.12,.12,10.2,'#aab5bc',x,13.93,side*30.4,root,steelLight)}
-  for(let z=-24;z<=24;z+=6){block(10.2,.12,.12,'#aab5bc',side*25.8,13.93,z,root,steelLight)}
-  // Roof soffit light strips
-  for(let x=-17;x<=17;x+=4.25){const l=add(new THREE.BoxGeometry(2.4,.06,.12),M('#fff0c8',.3),x,13.98,side*27.3);const glow=new THREE.PointLight(0xffe6b4,2.4,15);glow.position.set(x,13.5,side*25.7);scene.add(glow)}
+  canopyLong(side);canopyEnd(side);
+  for(let x=-19;x<=19;x+=3){rod([x,14.0,side*24.5],[x,13.4,side*36.2],.085,'#b4bec5');rod([x,14.0,side*24.5],[x,10.4,side*20.8],.075,'#82909a');}
+  for(let z=-26;z<=26;z+=3){rod([side*13.5,14.0,z],[side*26.2,13.3,z],.085,'#b4bec5');rod([side*20.5,14.0,z],[side*17.2,10.2,z],.075,'#82909a');}
+  for(let x=-18;x<=18;x+=6){block(.12,.12,10.2,'#aab5bc',x,13.9,side*30.1,root,steelLight)}
+  for(let z=-24;z<=24;z+=6){block(10.2,.12,.12,'#aab5bc',side*21.2,13.9,z,root,steelLight)}
+  const stripMat=new THREE.MeshStandardMaterial({color:'#fff0c8',emissive:'#ffe3a2',emissiveIntensity:2.1,roughness:.28});
+  for(let x=-17;x<=17;x+=4.25)add(new THREE.BoxGeometry(2.4,.06,.12),stripMat,x,13.65,side*25.9);
  }
  // Four corner roof trusses and external support pylons
  for(const x of [-1,1])for(const z of [-1,1]){
@@ -288,7 +300,7 @@ function init3D(){
  for(const x of [-1,1])for(const z of [-1,1]){
   const gx=x*28,gz=z*33;
   block(4,.25,.7,'#293744',gx,15.2,gz,root,roofMat);
-  for(let i=0;i<8;i++){const lamp=add(new THREE.BoxGeometry(.3,.18,.1),M('#fff2d1',.22),gx-1.45+i*.42,15.05,gz);const light=new THREE.PointLight(0xffedc8,.85,28);light.position.set(gx-1.45+i*.42,14.7,gz);scene.add(light)}
+  for(let i=0;i<8;i++){add(new THREE.BoxGeometry(.3,.18,.1),new THREE.MeshStandardMaterial({color:'#fff2d1',emissive:'#ffe7b2',emissiveIntensity:2.8,roughness:.22}),gx-1.45+i*.42,15.05,gz)}const flood=new THREE.SpotLight(0xffedc8,95,85,Math.PI/5,.35,1.3);flood.position.set(gx,14.6,gz);flood.target.position.set(0,0,0);scene.add(flood,flood.target)
  }
  // Scoreboard and tunnel building on the main stand
  block(7,3.1,.55,'#17232e',0,9.2,-34.0,root,M('#17232e',.4,.4));
